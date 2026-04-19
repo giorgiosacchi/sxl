@@ -1,0 +1,766 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SXL Bridge - Excel ↔ SXL</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --card:#ffffff;
+      --ink:#152033;
+      --muted:#5d6b82;
+      --accent:#2f6fed;
+      --accent-2:#eaf1ff;
+      --border:#d8e0ef;
+      --ok:#0b7a4b;
+      --warn:#a76300;
+      --shadow:0 12px 28px rgba(22,34,58,.08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background:linear-gradient(180deg,#eef4ff 0%, #f7f9fc 100%);
+      color:var(--ink);
+    }
+    .wrap{
+      max-width:1280px;
+      margin:0 auto;
+      padding:26px 16px 40px;
+    }
+    .hero{
+      background:linear-gradient(135deg,#2f6fed 0%, #5b90ff 100%);
+      color:#fff;
+      border-radius:26px;
+      padding:28px 28px 24px;
+      box-shadow:var(--shadow);
+      margin-bottom:18px;
+    }
+    .hero h1{
+      margin:0 0 10px;
+      font-size:clamp(1.6rem,2.6vw,2.4rem);
+      line-height:1.15;
+      letter-spacing:.2px;
+    }
+    .hero p{
+      margin:0;
+      max-width:930px;
+      line-height:1.55;
+      opacity:.97;
+      font-size:1rem;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+    }
+    h2{
+      margin:0 0 12px;
+      font-size:1.2rem;
+    }
+    h3{
+      margin:18px 0 8px;
+      font-size:1rem;
+      color:#24406d;
+    }
+    .sub{
+      color:var(--muted);
+      line-height:1.45;
+      font-size:.95rem;
+      margin-bottom:16px;
+    }
+    .row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .row3{
+      display:grid;
+      grid-template-columns:1.1fr .9fr .9fr;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .field{display:flex;flex-direction:column;gap:6px;}
+    label{
+      font-weight:600;
+      font-size:.92rem;
+      color:#213252;
+    }
+    input[type="text"], select, textarea{
+      width:100%;
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:11px 12px;
+      font-size:.95rem;
+      color:var(--ink);
+      background:#fff;
+      outline:none;
+    }
+    input[type="file"]{
+      width:100%;
+      border:1px dashed #aab7cf;
+      border-radius:12px;
+      padding:10px 12px;
+      background:#fbfcff;
+    }
+    textarea{
+      min-height:300px;
+      resize:vertical;
+      font-family: Consolas, "Courier New", monospace;
+      line-height:1.45;
+    }
+    .btnbar{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+    button{
+      appearance:none;
+      border:0;
+      border-radius:12px;
+      padding:11px 16px;
+      font-weight:700;
+      font-size:.95rem;
+      cursor:pointer;
+      transition:transform .08s ease, opacity .2s ease, box-shadow .2s ease;
+      box-shadow:0 4px 12px rgba(47,111,237,.18);
+    }
+    button:hover{transform:translateY(-1px)}
+    .primary{background:var(--accent); color:#fff}
+    .soft{background:var(--accent-2); color:#1847a5; box-shadow:none}
+    .ghost{background:#f4f7fc;color:#274161; box-shadow:none}
+    .ok{background:#e8f8f0;color:var(--ok); box-shadow:none}
+    .status{
+      margin-top:12px;
+      border-radius:14px;
+      padding:11px 12px;
+      background:#f7faff;
+      border:1px solid #dbe6fb;
+      color:#24406d;
+      min-height:48px;
+      line-height:1.45;
+      white-space:pre-wrap;
+    }
+    .pill{
+      display:inline-block;
+      background:#eff4ff;
+      color:#2b58b7;
+      border:1px solid #dce7ff;
+      padding:5px 10px;
+      border-radius:999px;
+      font-size:.84rem;
+      font-weight:700;
+      margin:0 8px 8px 0;
+    }
+    .hint{
+      margin-top:8px;
+      font-size:.88rem;
+      color:var(--muted);
+      line-height:1.4;
+    }
+    .split{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:12px;
+    }
+    .mini{
+      font-size:.88rem;
+      color:var(--muted);
+    }
+    .footer-note{
+      margin-top:16px;
+      font-size:.88rem;
+      color:#5b6880;
+      line-height:1.45;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr}
+    }
+    @media (max-width: 620px){
+      .row,.row3{grid-template-columns:1fr}
+      .hero{padding:22px 18px}
+      .card{padding:16px}
+      textarea{min-height:260px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>SXL Bridge — da Excel a SXL e da SXL a Excel</h1>
+      <p>
+        Questa pagina è divisa in due parti. La prima prende un file Excel e un intervallo, lo traduce nella grammatica SXL e lo mostra a video.
+        Il salvataggio con estensione <strong>.sxl</strong> avviene solo quando lo chiedi esplicitamente. La seconda parte riceve un file SXL,
+        lo colloca in un file Excel esistente oppure, se non fornisci file o posizione, genera un nuovo Excel iniziando automaticamente da <strong>A1</strong>.
+      </p>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1. Trasmettitore: Excel → SXL</h2>
+        <div class="sub">Carica un file Excel, scegli il foglio e indica l’intervallo da convertire. Esempi di intervallo: <strong>A1:D10</strong>, <strong>B2:F18</strong>.</div>
+
+        <div class="field">
+          <label for="excelInput">File Excel sorgente</label>
+          <input id="excelInput" type="file" accept=".xlsx,.xls,.xlsm,.ods" />
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="sheetSelect">Foglio</label>
+            <select id="sheetSelect">
+              <option value="">Seleziona prima un file Excel</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rangeInput">Intervallo di trasferimento</label>
+            <input id="rangeInput" type="text" placeholder="Es. A1:D10" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="workbookNameOut">Nome WORKBOOK SXL</label>
+            <input id="workbookNameOut" type="text" placeholder="Es. TrasferimentoExcel" />
+          </div>
+          <div class="field">
+            <label for="sheetNameOut">Nome SHEET SXL (opzionale)</label>
+            <input id="sheetNameOut" type="text" placeholder="Lascia vuoto per usare il nome del foglio Excel" />
+          </div>
+        </div>
+
+        <div class="btnbar">
+          <button class="primary" id="convertBtn">Genera SXL</button>
+          <button class="soft" id="saveSxlBtn">Salva file .sxl</button>
+          <button class="ghost" id="clearSxlBtn">Pulisci</button>
+        </div>
+
+        <div class="hint">Il salvataggio viene eseguito soltanto se premi “Salva file .sxl”.</div>
+
+        <h3>Anteprima SXL</h3>
+        <textarea id="sxlOutput" spellcheck="false" placeholder="Qui apparirà il contenuto SXL generato..."></textarea>
+        <div class="status" id="statusOut">In attesa del file Excel sorgente.</div>
+      </section>
+
+      <section class="card">
+        <h2>2. Ricevente: SXL → Excel</h2>
+        <div class="sub">Carica un file SXL. Facoltativamente puoi indicare un file Excel di destinazione, il foglio e la cella iniziale. Se non indichi nulla, verrà creato un nuovo file Excel con inserimento da A1.</div>
+
+        <div class="field">
+          <label for="sxlInput">File SXL in ingresso</label>
+          <input id="sxlInput" type="file" accept=".sxl,.txt" />
+        </div>
+
+        <div class="row3">
+          <div class="field">
+            <label for="targetExcelInput">File Excel di destinazione (facoltativo)</label>
+            <input id="targetExcelInput" type="file" accept=".xlsx,.xls,.xlsm,.ods" />
+          </div>
+          <div class="field">
+            <label for="targetSheetName">Foglio di destinazione</label>
+            <input id="targetSheetName" type="text" placeholder="Es. Importazione" />
+          </div>
+          <div class="field">
+            <label for="targetStartCell">Posizione iniziale</label>
+            <input id="targetStartCell" type="text" placeholder="Es. C5 — se vuoto usa A1" />
+          </div>
+        </div>
+
+        <div class="btnbar">
+          <button class="primary" id="importBtn">Genera Excel dal file SXL</button>
+          <button class="ok" id="saveXlsxBtn">Salva file Excel</button>
+          <button class="ghost" id="clearImportBtn">Pulisci</button>
+        </div>
+
+        <div class="hint">
+          Se non carichi un file Excel di destinazione o non specifichi la posizione, il programma crea un nuovo file Excel e inserisce i dati da A1.
+        </div>
+
+        <h3>Riepilogo importazione</h3>
+        <div class="split">
+          <div>
+            <span class="pill">Template Excel: facoltativo</span>
+            <span class="pill">Posizione di default: A1</span>
+            <span class="pill">Foglio di default: nome da SXL o "Sheet1"</span>
+          </div>
+          <textarea id="importPreview" spellcheck="false" placeholder="Qui compariranno riepilogo e log dell’importazione..."></textarea>
+        </div>
+        <div class="status" id="statusIn">In attesa del file SXL.</div>
+      </section>
+    </div>
+
+    <div class="footer-note">
+      Questa versione implementa il nucleo principale della grammatica SXL proposta: <strong>WORKBOOK</strong>, <strong>SHEET</strong>, <strong>CELL</strong>,
+      tipi principali, valori, formule e ricostruzione in Excel. È pensata per funzionare localmente nel browser.
+    </div>
+  </div>
+
+<script>
+(() => {
+  let sourceWorkbook = null;
+  let sourceFileName = "";
+  let generatedSxlText = "";
+  let lastExportMeta = null;
+
+  let importSxlText = "";
+  let importTargetWorkbook = null;
+  let importGeneratedBlob = null;
+  let importGeneratedName = "import_sxl.xlsx";
+
+  const excelInput = document.getElementById("excelInput");
+  const sheetSelect = document.getElementById("sheetSelect");
+  const rangeInput = document.getElementById("rangeInput");
+  const workbookNameOut = document.getElementById("workbookNameOut");
+  const sheetNameOut = document.getElementById("sheetNameOut");
+  const sxlOutput = document.getElementById("sxlOutput");
+  const statusOut = document.getElementById("statusOut");
+
+  const sxlInput = document.getElementById("sxlInput");
+  const targetExcelInput = document.getElementById("targetExcelInput");
+  const targetSheetName = document.getElementById("targetSheetName");
+  const targetStartCell = document.getElementById("targetStartCell");
+  const importPreview = document.getElementById("importPreview");
+  const statusIn = document.getElementById("statusIn");
+
+  function setStatus(el, msg){ el.textContent = msg; }
+
+  function escapeString(v){
+    return String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  }
+
+  function pad(n){ return String(n).padStart(2,"0"); }
+  function nowDate(){
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  }
+
+  function downloadBlob(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  }
+
+  function parseCellAddress(addr){
+    try { return XLSX.utils.decode_cell(addr); } catch { return null; }
+  }
+  function encodeCell(r,c){ return XLSX.utils.encode_cell({r,c}); }
+
+  function normalizeRangeText(txt){
+    return (txt || "").trim().toUpperCase();
+  }
+
+  function excelDateToIso(serial){
+    const parsed = XLSX.SSF.parse_date_code(serial);
+    if (!parsed) return null;
+    return `${parsed.y}-${pad(parsed.m)}-${pad(parsed.d)}`;
+  }
+
+  function inferTypeAndValue(cell){
+    if (!cell) return { type:"empty", value:"null", raw:null, isFormula:false };
+    if (cell.f){
+      return { type:"formula", value: cell.f.replace(/^=/, ""), raw: cell.f, isFormula:true };
+    }
+    const t = cell.t;
+    if (t === "b") return { type:"boolean", value: cell.v ? "true" : "false", raw: cell.v, isFormula:false };
+    if (t === "s" || t === "str") return { type:"text", value: `"${escapeString(cell.v ?? "")}"`, raw: cell.v ?? "", isFormula:false };
+    if (t === "n"){
+      const format = String(cell.z || "").toLowerCase();
+      const maybeDate = format.includes("yy") || format.includes("dd") || format.includes("mm");
+      if (maybeDate) {
+        const iso = excelDateToIso(cell.v);
+        if (iso) return { type:"date", value:`"${iso}"`, raw:iso, isFormula:false };
+      }
+      if (Number.isInteger(cell.v)) return { type:"integer", value:String(cell.v), raw:cell.v, isFormula:false };
+      return { type:"decimal", value:String(cell.v), raw:cell.v, isFormula:false };
+    }
+    if (t === "d"){
+      const d = new Date(cell.v);
+      if (!isNaN(d)) {
+        const iso = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+        return { type:"date", value:`"${iso}"`, raw:iso, isFormula:false };
+      }
+    }
+    if (t === "e") return { type:"error", value:`"${escapeString(String(cell.w || cell.v || "#ERROR"))}"`, raw:cell.v, isFormula:false };
+    return { type:"text", value:`"${escapeString(cell.w ?? cell.v ?? "")}"`, raw:(cell.w ?? cell.v ?? ""), isFormula:false };
+  }
+
+  function generateSXLFromSheet(workbook, sheetName, rangeText, wbName, sxlSheetName){
+    const ws = workbook.Sheets[sheetName];
+    const range = XLSX.utils.decode_range(rangeText);
+    const lines = [];
+    const outWorkbookName = wbName && wbName.trim() ? wbName.trim() : removeExt(sourceFileName || "Workbook");
+    const outSheetName = sxlSheetName && sxlSheetName.trim() ? sxlSheetName.trim() : sheetName;
+
+    lines.push(`WORKBOOK "${escapeString(outWorkbookName)}" {`);
+    lines.push(`    META {`);
+    lines.push(`        author = "utente";`);
+    lines.push(`        created = "${nowDate()}";`);
+    lines.push(`        source = "${escapeString(sourceFileName || "upload_excel")}";`);
+    lines.push(`        exported_range = "${rangeText}";`);
+    lines.push(`        version = "0.1";`);
+    lines.push(`    }`);
+    lines.push("");
+    lines.push(`    SHEET "${escapeString(outSheetName)}" {`);
+
+    let nonEmpty = 0;
+    for(let r = range.s.r; r <= range.e.r; r++){
+      for(let c = range.s.c; c <= range.e.c; c++){
+        const addr = encodeCell(r,c);
+        const cell = ws[addr];
+        const info = inferTypeAndValue(cell);
+        if(info.type === "empty") continue;
+        nonEmpty++;
+        if(info.isFormula){
+          lines.push(`        CELL ${addr} : formula := ${info.value};`);
+        } else {
+          lines.push(`        CELL ${addr} : ${info.type} = ${info.value};`);
+        }
+      }
+    }
+
+    lines.push(`    }`);
+    lines.push(`}`);
+
+    return {
+      text: lines.join("\n"),
+      stats: {
+        nonEmpty,
+        sheetName: outSheetName,
+        workbookName: outWorkbookName
+      }
+    };
+  }
+
+  function removeExt(name){
+    return String(name).replace(/\.[^.]+$/, "");
+  }
+
+  function parseMetaBlock(text){
+    const meta = {};
+    const m = text.match(/META\s*\{([\s\S]*?)\}/);
+    if(!m) return meta;
+    const body = m[1];
+    body.split(";").forEach(line => {
+      const mm = line.match(/\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)\s*/);
+      if(mm){
+        meta[mm[1]] = mm[2].trim().replace(/^"|"$/g, "");
+      }
+    });
+    return meta;
+  }
+
+  function parseSXL(text){
+    const result = {
+      workbookName: "Workbook_SXL",
+      sheetName: "Sheet1",
+      meta: parseMetaBlock(text),
+      cells: []
+    };
+
+    const wb = text.match(/WORKBOOK\s+"([^"]+)"/);
+    if (wb) result.workbookName = wb[1];
+
+    const sh = text.match(/SHEET\s+"([^"]+)"/);
+    if (sh) result.sheetName = sh[1];
+
+    const lines = text.split(/\r?\n/);
+    for(const lineRaw of lines){
+      const line = lineRaw.trim();
+      if(!line.startsWith("CELL ")) continue;
+
+      let m = line.match(/^CELL\s+([A-Z]+[0-9]+)\s*:\s*([A-Za-z_][A-Za-z0-9_]*(?:\([^)]+\))?)\s*(:=|=|<-)\s*(.+?)\s*;$/);
+      if(!m){
+        m = line.match(/^CELL\s+([A-Z]+[0-9]+)\s*(:=|=|<-)\s*(.+?)\s*;$/);
+        if(m){
+          result.cells.push({ ref:m[1], type:"text", op:m[2], expr:m[3] });
+        }
+        continue;
+      }
+      result.cells.push({ ref:m[1], type:m[2], op:m[3], expr:m[4] });
+    }
+    return result;
+  }
+
+  function shiftAddress(addr, rowOffset, colOffset){
+    const d = parseCellAddress(addr);
+    if(!d) return addr;
+    return encodeCell(d.r + rowOffset, d.c + colOffset);
+  }
+
+  function normalizeScalar(expr, type){
+    const trimmed = expr.trim();
+    if (type.startsWith("currency")) {
+      const num = Number(trimmed.replace(/^"|"$/g, ""));
+      return isNaN(num) ? trimmed.replace(/^"|"$/g, "") : num;
+    }
+    if (type === "integer" || type === "decimal" || type === "percent"){
+      const num = Number(trimmed);
+      return isNaN(num) ? trimmed : num;
+    }
+    if (type === "boolean"){
+      return trimmed.toLowerCase() === "true";
+    }
+    if (type === "date" || type === "datetime" || type === "time"){
+      return trimmed.replace(/^"|"$/g, "");
+    }
+    if (type === "error"){
+      return trimmed.replace(/^"|"$/g, "");
+    }
+    return trimmed.replace(/^"|"$/g, "").replace(/\\"/g,'"').replace(/\\\\/g,'\\');
+  }
+
+  function convertCellExprToWorksheet(cellObj, ws, targetRef){
+    const { type, op, expr } = cellObj;
+    if(op === ":="){
+      ws[targetRef] = { t:"n", f: expr.replace(/^=/,"") };
+      return `Formula in ${targetRef}: ${expr}`;
+    }
+    if(op === "<-"){
+      const val = normalizeScalar(expr, type);
+      ws[targetRef] = { t:"s", v: String(val) };
+      return `Link/value in ${targetRef}: ${String(val)}`;
+    }
+
+    const val = normalizeScalar(expr, type);
+    if(type === "integer" || type === "decimal" || type === "percent" || type.startsWith("currency")){
+      ws[targetRef] = { t:"n", v: Number(val) };
+      if(type === "percent") ws[targetRef].z = "0.0%";
+      if(type.startsWith("currency")) ws[targetRef].z = '#,##0.00';
+      return `Numero in ${targetRef}: ${val}`;
+    }
+    if(type === "boolean"){
+      ws[targetRef] = { t:"b", v: !!val };
+      return `Boolean in ${targetRef}: ${val}`;
+    }
+    if(type === "date"){
+      ws[targetRef] = { t:"s", v: String(val) };
+      return `Data testuale in ${targetRef}: ${val}`;
+    }
+    if(type === "formula"){
+      ws[targetRef] = { t:"n", f: String(expr).replace(/^=/,"") };
+      return `Formula in ${targetRef}: ${expr}`;
+    }
+    ws[targetRef] = { t:"s", v: String(val) };
+    return `Testo in ${targetRef}: ${val}`;
+  }
+
+  function buildWorkbookFromSXL(parsed, templateWb, targetSheet, startCell){
+    const wb = templateWb ? templateWb : XLSX.utils.book_new();
+    let sheetName = (targetSheet && targetSheet.trim()) || parsed.sheetName || "Sheet1";
+    if (!wb.Sheets[sheetName]) {
+      const wsNew = XLSX.utils.aoa_to_sheet([]);
+      XLSX.utils.book_append_sheet(wb, wsNew, sheetName);
+    }
+    const ws = wb.Sheets[sheetName];
+
+    const start = parseCellAddress((startCell || "A1").trim().toUpperCase() || "A1") || {r:0,c:0};
+    const refs = parsed.cells.map(c => parseCellAddress(c.ref)).filter(Boolean);
+    let minR = 0, minC = 0;
+    if(refs.length){
+      minR = Math.min(...refs.map(x => x.r));
+      minC = Math.min(...refs.map(x => x.c));
+    }
+    const rowOffset = start.r - minR;
+    const colOffset = start.c - minC;
+
+    const logs = [];
+    let maxR = start.r;
+    let maxC = start.c;
+    for(const cell of parsed.cells){
+      const src = parseCellAddress(cell.ref);
+      if(!src) continue;
+      const dst = encodeCell(src.r + rowOffset, src.c + colOffset);
+      logs.push(convertCellExprToWorksheet(cell, ws, dst));
+      maxR = Math.max(maxR, src.r + rowOffset);
+      maxC = Math.max(maxC, src.c + colOffset);
+    }
+    if(parsed.cells.length){
+      ws["!ref"] = XLSX.utils.encode_range({
+        s: { r: Math.min(start.r, 0), c: Math.min(start.c, 0) },
+        e: { r: maxR, c: maxC }
+      });
+    } else if(!ws["!ref"]){
+      ws["!ref"] = "A1";
+    }
+
+    return { workbook: wb, logs, sheetName };
+  }
+
+  excelInput.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if(!file){
+      sourceWorkbook = null;
+      sheetSelect.innerHTML = '<option value="">Seleziona prima un file Excel</option>';
+      setStatus(statusOut, "Nessun file Excel sorgente caricato.");
+      return;
+    }
+    sourceFileName = file.name;
+    const data = await file.arrayBuffer();
+    sourceWorkbook = XLSX.read(data, { type: "array", cellDates:true, cellFormula:true });
+    sheetSelect.innerHTML = sourceWorkbook.SheetNames.map(n => `<option value="${n}">${n}</option>`).join("");
+    if(!workbookNameOut.value.trim()) workbookNameOut.value = removeExt(file.name);
+    if(!sheetNameOut.value.trim()) sheetNameOut.value = sourceWorkbook.SheetNames[0] || "";
+    setStatus(statusOut, `File Excel caricato: ${file.name}\nFogli trovati: ${sourceWorkbook.SheetNames.join(", ")}`);
+  });
+
+  document.getElementById("convertBtn").addEventListener("click", () => {
+    try{
+      if(!sourceWorkbook){
+        setStatus(statusOut, "Prima carica un file Excel.");
+        return;
+      }
+      const sheet = sheetSelect.value;
+      const rangeText = normalizeRangeText(rangeInput.value);
+      if(!sheet){
+        setStatus(statusOut, "Seleziona un foglio.");
+        return;
+      }
+      if(!rangeText){
+        setStatus(statusOut, "Inserisci un intervallo di trasferimento, ad esempio A1:D10.");
+        return;
+      }
+      XLSX.utils.decode_range(rangeText); // validation
+      const result = generateSXLFromSheet(
+        sourceWorkbook,
+        sheet,
+        rangeText,
+        workbookNameOut.value,
+        sheetNameOut.value
+      );
+      generatedSxlText = result.text;
+      lastExportMeta = result.stats;
+      sxlOutput.value = generatedSxlText;
+      setStatus(statusOut,
+        `Conversione completata.\n` +
+        `Workbook SXL: ${result.stats.workbookName}\n` +
+        `Sheet SXL: ${result.stats.sheetName}\n` +
+        `Celle non vuote esportate: ${result.stats.nonEmpty}\n` +
+        `Intervallo: ${rangeText}`
+      );
+    } catch(err){
+      setStatus(statusOut, "Errore nella conversione Excel → SXL.\n" + (err?.message || err));
+    }
+  });
+
+  document.getElementById("saveSxlBtn").addEventListener("click", () => {
+    if(!generatedSxlText.trim()){
+      setStatus(statusOut, "Non c'è ancora nessun contenuto SXL da salvare.");
+      return;
+    }
+    const name = (lastExportMeta?.workbookName || "export_sxl").replace(/[\\/:*?"<>|]+/g, "_") + ".sxl";
+    downloadBlob(new Blob([generatedSxlText], {type:"text/plain;charset=utf-8"}), name);
+    setStatus(statusOut, `File SXL salvato su richiesta dell'utente: ${name}`);
+  });
+
+  document.getElementById("clearSxlBtn").addEventListener("click", () => {
+    sxlOutput.value = "";
+    rangeInput.value = "";
+    generatedSxlText = "";
+    lastExportMeta = null;
+    setStatus(statusOut, "Sezione trasmettitore pulita.");
+  });
+
+  sxlInput.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if(!file){
+      importSxlText = "";
+      setStatus(statusIn, "Nessun file SXL caricato.");
+      return;
+    }
+    importSxlText = await file.text();
+    importPreview.value = importSxlText;
+    const parsed = parseSXL(importSxlText);
+    if(!targetSheetName.value.trim()) targetSheetName.value = parsed.sheetName || "";
+    setStatus(statusIn,
+      `File SXL caricato: ${file.name}\n` +
+      `Workbook SXL: ${parsed.workbookName}\n` +
+      `Sheet SXL: ${parsed.sheetName}\n` +
+      `Celle lette: ${parsed.cells.length}`
+    );
+  });
+
+  targetExcelInput.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if(!file){
+      importTargetWorkbook = null;
+      setStatus(statusIn, "Template Excel rimosso. Se importi adesso, verrà creato un nuovo file.");
+      return;
+    }
+    const data = await file.arrayBuffer();
+    importTargetWorkbook = XLSX.read(data, { type:"array", cellDates:true, cellFormula:true });
+    setStatus(statusIn,
+      `Template Excel caricato: ${file.name}\n` +
+      `Fogli disponibili: ${importTargetWorkbook.SheetNames.join(", ")}`
+    );
+  });
+
+  document.getElementById("importBtn").addEventListener("click", () => {
+    try{
+      if(!importSxlText.trim()){
+        setStatus(statusIn, "Prima carica un file SXL.");
+        return;
+      }
+      const parsed = parseSXL(importSxlText);
+      const start = (targetStartCell.value || "A1").trim().toUpperCase() || "A1";
+      const sheet = (targetSheetName.value || parsed.sheetName || "Sheet1").trim();
+      const res = buildWorkbookFromSXL(parsed, importTargetWorkbook, sheet, start);
+      const wbout = XLSX.write(res.workbook, { bookType:"xlsx", type:"array" });
+      importGeneratedBlob = new Blob([wbout], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      importGeneratedName = `${(parsed.workbookName || "import_sxl").replace(/[\\/:*?"<>|]+/g, "_")}.xlsx`;
+
+      importPreview.value =
+        `Workbook SXL: ${parsed.workbookName}\n` +
+        `Sheet SXL: ${parsed.sheetName}\n` +
+        `Foglio di destinazione usato: ${res.sheetName}\n` +
+        `Posizione iniziale usata: ${start}\n` +
+        `Numero celle interpretate: ${parsed.cells.length}\n\n` +
+        `Log operativo:\n- ${res.logs.join("\n- ")}`;
+
+      setStatus(statusIn,
+        `Importazione completata.\n` +
+        `File Excel pronto per il salvataggio: ${importGeneratedName}\n` +
+        `Foglio: ${res.sheetName}\n` +
+        `Posizione iniziale: ${start}`
+      );
+    } catch(err){
+      setStatus(statusIn, "Errore nella conversione SXL → Excel.\n" + (err?.message || err));
+    }
+  });
+
+  document.getElementById("saveXlsxBtn").addEventListener("click", () => {
+    if(!importGeneratedBlob){
+      setStatus(statusIn, "Non c'è ancora nessun file Excel generato da salvare.");
+      return;
+    }
+    downloadBlob(importGeneratedBlob, importGeneratedName);
+    setStatus(statusIn, `File Excel salvato: ${importGeneratedName}`);
+  });
+
+  document.getElementById("clearImportBtn").addEventListener("click", () => {
+    importPreview.value = "";
+    importGeneratedBlob = null;
+    importGeneratedName = "import_sxl.xlsx";
+    setStatus(statusIn, "Sezione ricevente pulita.");
+  });
+})();
+</script>
+</body>
+</html>
